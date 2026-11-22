@@ -1,56 +1,83 @@
-# Welcome to your Expo app 👋
+# OrbitX 🚀
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+**Explore the Universe, One Discovery at a Time.**
 
-## Get started
+OrbitX is a space exploration mobile application developed using React Native, Expo, and TypeScript. The application aims to provide users with an interactive and user friendly platform to discover information about space, explore celestial objects, and stay updated with space related content.
 
-1. Install dependencies
+This project is being developed as part of the IN3210 React Native Mobile Application Development assignment at the University of Moratuwa.
 
-   ```bash
-   npm install
-   ```
+## Features
 
-2. Start the app
+The following features are planned for the application:
 
-   ```bash
-   npx expo start
-   ```
+- User registration and login
+- Explore space-related information and discoveries
+- View details about celestial objects
+- Access space-related content through external APIs
+- User-friendly mobile interface
+- Personalized user experience
 
-In the output, you'll find options to open the app in a
+*Note: The application is currently under development. Features will be implemented progressively.*
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## Tech Stack
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+- **React Native** – Mobile application development
+- **Expo** – Development and testing framework
+- **TypeScript** – Programming language
+- **Expo Router** – Navigation and routing
+- **External APIs** – Space-related information
 
-## Get a fresh project
+## Getting Started
 
-When you're ready, run:
+### Prerequisites
+
+- Node.js (LTS)
+- npm
+- Expo Go application on an Android or iOS device
+
+### Installation
+
+**1. Clone the repository**
 
 ```bash
-npm run reset-project
+git clone https://github.com/RandiSh8/orbitx-mobile.git
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+**2. Navigate to the project directory**
 
-### Other setup steps
+```bash
+cd orbitx-mobile
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+**3. Install dependencies**
 
-## Learn more
+```bash
+npm install
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+**4. Start the development server**
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+```bash
+npx expo start
+```
 
-## Join the community
+**5. Run the application**
 
-Join our community of developers creating universal apps.
+Scan the QR code using Expo Go on your mobile device.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## Project Structure
+
+```text
+orbitx-mobile/
+├── src/             # Application source code
+├── assets/          # Images and other assets
+├── scripts/         # Development scripts
+├── app.json         # Expo configuration
+├── package.json     # Dependencies and scripts
+└── README.md        # Project documentation
+```
+
+## Development Status
+
+🚧 Currently under development.
+
