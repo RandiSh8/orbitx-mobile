@@ -1,30 +1,58 @@
 /**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://unistyl.es/), etc.
+ * OrbitX global design system tokens and color palettes for Light and Dark themes.
  */
 
 import '@/global.css';
 
 import { Platform } from 'react-native';
 
-export const Colors = {
+export type ThemePreference = 'light' | 'dark' | 'system';
+export type ResolvedTheme = 'light' | 'dark';
+
+export interface ThemeColors {
+  background: string;
+  surface: string;
+  card: string;
+  primary: string;
+  accent: string;
+  text: string;
+  textSecondary: string;
+  border: string;
+  /** Starter-compatible aliases mapped to the OrbitX palette */
+  backgroundElement: string;
+  backgroundSelected: string;
+}
+
+export const Colors: Record<ResolvedTheme, ThemeColors> = {
   light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
+    background: '#F6F2FF',
+    surface: '#FFFFFF',
+    card: '#FFFFFF',
+    primary: '#7022C5',
+    accent: '#8C43E8',
+    text: '#24143D',
+    textSecondary: '#655579',
+    border: '#E6DAF5',
+    backgroundElement: '#FFFFFF',
+    backgroundSelected: '#E6DAF5',
   },
   dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
+    background: '#0B0520',
+    surface: '#160A35',
+    card: '#281548',
+    primary: '#9228F5',
+    accent: '#B35CFF',
+    text: '#FFFFFF',
+    textSecondary: '#D7CCEA',
+    border: '#473568',
+    backgroundElement: '#160A35',
+    backgroundSelected: '#473568',
   },
-} as const;
+};
 
-export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
+export type ThemeColor = keyof ThemeColors;
+
+export const THEME_PREFERENCES: readonly ThemePreference[] = ['light', 'dark', 'system'];
 
 export const Fonts = Platform.select({
   ios: {
