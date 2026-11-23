@@ -1,6 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
 import {
+  ActivityIndicator,
   Pressable,
   StyleSheet,
   Text,
@@ -22,6 +23,8 @@ export interface PrimaryButtonProps {
   rightIcon?: ReactNode;
   /** Disables interaction and applies muted styling. */
   disabled?: boolean;
+  /** Shows a loading spinner and prevents presses. */
+  loading?: boolean;
   /** Optional gradient override; defaults to theme primary -> accent. */
   gradientColors?: readonly [string, string, ...string[]];
   style?: StyleProp<ViewStyle>;
@@ -34,12 +37,14 @@ export function PrimaryButton({
   onPress,
   rightIcon,
   disabled = false,
+  loading = false,
   gradientColors,
   style,
   labelStyle,
   accessibilityLabel,
 }: PrimaryButtonProps) {
   const theme = useTheme();
+  const isDisabled = disabled || loading;
   const colors: readonly [string, string, ...string[]] = gradientColors ?? [
     theme.primary,
     theme.accent,
@@ -49,14 +54,14 @@ export function PrimaryButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
+      accessibilityState={{ disabled: isDisabled, busy: loading }}
+      disabled={isDisabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.wrapper,
         { shadowColor: theme.primary },
-        pressed && !disabled && styles.pressed,
-        disabled && styles.disabled,
+        pressed && !isDisabled && styles.pressed,
+        isDisabled && styles.disabled,
         style,
       ]}>
       <LinearGradient
@@ -64,8 +69,14 @@ export function PrimaryButton({
         start={{ x: 0, y: 0.5 }}
         end={{ x: 1, y: 0.5 }}
         style={styles.gradient}>
-        <Text style={[styles.label, { color: Colors.dark.text }, labelStyle]}>{label}</Text>
-        {rightIcon ? <View style={styles.rightIconContainer}>{rightIcon}</View> : null}
+        {loading ? (
+          <ActivityIndicator size="small" color={Colors.dark.text} />
+        ) : (
+          <>
+            <Text style={[styles.label, { color: Colors.dark.text }, labelStyle]}>{label}</Text>
+            {rightIcon ? <View style={styles.rightIconContainer}>{rightIcon}</View> : null}
+          </>
+        )}
       </LinearGradient>
     </Pressable>
   );
