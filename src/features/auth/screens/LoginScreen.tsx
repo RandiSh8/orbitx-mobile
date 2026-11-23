@@ -1,6 +1,8 @@
 import { Feather } from '@expo/vector-icons';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect } from 'react';
+import { Controller, useForm } from 'react-hook-form';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -17,43 +19,41 @@ import { Colors, MaxContentWidth, Spacing } from '@/constants/theme';
 import { AuthBackground } from '@/features/auth/components/AuthBackground';
 import { AuthHeader } from '@/features/auth/components/AuthHeader';
 import { AuthInput } from '@/features/auth/components/AuthInput';
-
-interface LoginErrors {
-  identifier?: string;
-  password?: string;
-}
+import { clearError } from '@/features/auth/store/authSlice';
+import { loginUser } from '@/features/auth/store/authThunks';
+import { loginSchema, type LoginFormValues } from '@/features/auth/validation/authSchemas';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
 
 export function LoginScreen() {
-  const [identifier, setIdentifier] = useState('');
-  const [password, setPassword] = useState('');
-  const [errors, setErrors] = useState<LoginErrors>({});
-  const [devNotice, setDevNotice] = useState<string | null>(null);
+  const dispatch = useAppDispatch();
+  const { loading, error: authError } = useAppSelector((state) => state.auth);
 
-  const validate = (): boolean => {
-    const nextErrors: LoginErrors = {};
+  const {
+    control,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<LoginFormValues>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: '',
+      password: '',
+    },
+  });
 
-    if (!identifier.trim()) {
-      nextErrors.identifier = 'Please enter your email or username.';
-    }
+  useEffect(() => {
+    return () => {
+      dispatch(clearError());
+    };
+  }, [dispatch]);
 
-    if (!password) {
-      nextErrors.password = 'Please enter your password.';
-    } else if (password.length < 6) {
-      nextErrors.password = 'Password must be at least 6 characters.';
-    }
-
-    setErrors(nextErrors);
-    return Object.keys(nextErrors).length === 0;
-  };
-
-  const handleLogin = () => {
-    setDevNotice(null);
-    if (!validate()) {
-      return;
-    }
-
-    setDevNotice(
-      'UI preview only: authentication is not connected yet. Login will be enabled in the next milestone.'
+  const onSubmit = (values: LoginFormValues) => {
+    if (loading) return;
+    dispatch(clearError());
+    dispatch(
+      loginUser({
+        email: values.email.trim(),
+        password: values.password,
+      })
     );
   };
 
@@ -76,64 +76,77 @@ export function LoginScreen() {
               />
 
               <View style={styles.form}>
-                <AuthInput
-                  placeholder="Email or Username"
-                  value={identifier}
-                  onChangeText={(text) => {
-                    setIdentifier(text);
-                    if (errors.identifier) {
-                      setErrors((prev) => ({ ...prev, identifier: undefined }));
-                    }
-                    if (devNotice) setDevNotice(null);
-                  }}
-                  leftIcon="mail"
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoComplete="username"
-                  textContentType="username"
-                  returnKeyType="next"
-                  error={errors.identifier}
+                <Controller
+                  control={control}
+                  name="email"
+                  render={({ field: { onChange, value } }) => (
+                    <AuthInput
+                      placeholder="Email Address"
+                      value={value}
+                      onChangeText={(text) => {
+                        if (authError) dispatch(clearError());
+                        onChange(text);
+                      }}
+                      leftIcon="mail"
+                      keyboardType="email-address"
+                      autoCapitalize="none"
+                      autoComplete="email"
+                      textContentType="emailAddress"
+                      returnKeyType="next"
+                      disabled={loading}
+                      error={errors.email?.message}
+                    />
+                  )}
                 />
 
-                <AuthInput
-                  placeholder="Password"
-                  value={password}
-                  onChangeText={(text) => {
-                    setPassword(text);
-                    if (errors.password) {
-                      setErrors((prev) => ({ ...prev, password: undefined }));
-                    }
-                    if (devNotice) setDevNotice(null);
-                  }}
-                  leftIcon="lock"
-                  isPassword
-                  autoComplete="password"
-                  textContentType="password"
-                  returnKeyType="done"
-                  onSubmitEditing={handleLogin}
-                  error={errors.password}
+                <Controller
+                  control={control}
+                  name="password"
+                  render={({ field: { onChange, value } }) => (
+                    <AuthInput
+                      placeholder="Password"
+                      value={value}
+                      onChangeText={(text) => {
+                        if (authError) dispatch(clearError());
+                        onChange(text);
+                      }}
+                      leftIcon="lock"
+                      isPassword
+                      autoComplete="password"
+                      textContentType="password"
+                      returnKeyType="done"
+                      onSubmitEditing={() => {
+                        void handleSubmit(onSubmit)();
+                      }}
+                      disabled={loading}
+                      error={errors.password?.message}
+                    />
+                  )}
                 />
 
                 <View style={styles.forgotRow}>
                   <Pressable
                     accessibilityRole="link"
                     accessibilityLabel="Forgot Password"
+                    disabled={loading}
                     onPress={() => router.push('/forgot-password')}
                     style={({ pressed }) => [styles.forgotButton, pressed && styles.pressed]}>
                     <Text style={styles.forgotText}>Forgot Password?</Text>
                   </Pressable>
                 </View>
 
-                {devNotice ? (
-                  <View accessibilityRole="alert" style={styles.noticeBox}>
-                    <Feather name="info" size={16} color={Colors.dark.accent} />
-                    <Text style={styles.noticeText}>{devNotice}</Text>
+                {authError ? (
+                  <View accessibilityRole="alert" style={styles.errorBanner}>
+                    <Feather name="alert-circle" size={16} color="#FF7A99" />
+                    <Text style={styles.errorBannerText}>{authError}</Text>
                   </View>
                 ) : null}
 
                 <PrimaryButton
                   label="Login"
-                  onPress={handleLogin}
+                  onPress={handleSubmit(onSubmit)}
+                  loading={loading}
+                  disabled={loading}
                   gradientColors={[Colors.dark.primary, Colors.dark.accent]}
                   style={styles.submitButton}
                 />
@@ -144,6 +157,7 @@ export function LoginScreen() {
                 <Pressable
                   accessibilityRole="link"
                   accessibilityLabel="Create Account"
+                  disabled={loading}
                   onPress={() => router.push('/register')}
                   hitSlop={{ top: 8, bottom: 8, left: 4, right: 8 }}
                   style={({ pressed }) => [styles.footerLinkButton, pressed && styles.pressed]}>
@@ -195,21 +209,21 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: Colors.dark.accent,
   },
-  noticeBox: {
+  errorBanner: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: Spacing.two,
-    backgroundColor: 'rgba(40, 21, 72, 0.85)',
-    borderColor: Colors.dark.accent,
+    backgroundColor: 'rgba(65, 16, 44, 0.85)',
+    borderColor: '#FF7A99',
     borderWidth: 1,
     borderRadius: 12,
     padding: Spacing.three,
   },
-  noticeText: {
+  errorBannerText: {
     flex: 1,
     fontSize: 13,
     lineHeight: 19,
-    color: Colors.dark.textSecondary,
+    color: '#FFD6E0',
   },
   submitButton: {
     marginTop: Spacing.one,

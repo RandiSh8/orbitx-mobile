@@ -1,6 +1,8 @@
 import { Feather } from '@expo/vector-icons';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -21,87 +23,71 @@ import {
   DateOfBirthPickerModal,
   formatDateOfBirth,
 } from '@/features/auth/components/DateOfBirthPickerModal';
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-interface RegisterErrors {
-  firstName?: string;
-  lastName?: string;
-  address?: string;
-  email?: string;
-  dateOfBirth?: string;
-  password?: string;
-  confirmPassword?: string;
-}
+import { clearError, clearRegistrationNotice } from '@/features/auth/store/authSlice';
+import { registerUser } from '@/features/auth/store/authThunks';
+import {
+  registerSchema,
+  type RegisterFormValues,
+} from '@/features/auth/validation/authSchemas';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
 
 export function RegisterScreen() {
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
-  const [address, setAddress] = useState('');
-  const [email, setEmail] = useState('');
-  const [dateOfBirth, setDateOfBirth] = useState<Date | null>(null);
+  const dispatch = useAppDispatch();
+  const {
+    registerLoading,
+    error: authError,
+    registrationNotice,
+  } = useAppSelector((state) => state.auth);
+
   const [isDatePickerVisible, setIsDatePickerVisible] = useState(false);
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [errors, setErrors] = useState<RegisterErrors>({});
-  const [devNotice, setDevNotice] = useState<string | null>(null);
 
-  const clearFieldError = (field: keyof RegisterErrors) => {
-    if (errors[field]) {
-      setErrors((prev) => ({ ...prev, [field]: undefined }));
-    }
-    if (devNotice) {
-      setDevNotice(null);
-    }
+  const {
+    control,
+    handleSubmit,
+    setValue,
+    watch,
+    formState: { errors },
+  } = useForm<RegisterFormValues>({
+    resolver: zodResolver(registerSchema),
+    defaultValues: {
+      firstName: '',
+      lastName: '',
+      address: '',
+      email: '',
+      password: '',
+      confirmPassword: '',
+    },
+  });
+
+  const selectedDateOfBirth = watch('dateOfBirth') ?? null;
+
+  useEffect(() => {
+    return () => {
+      dispatch(clearError());
+      dispatch(clearRegistrationNotice());
+    };
+  }, [dispatch]);
+
+  const clearFeedback = () => {
+    if (authError) dispatch(clearError());
+    if (registrationNotice) dispatch(clearRegistrationNotice());
   };
 
-  const validate = (): boolean => {
-    const nextErrors: RegisterErrors = {};
-    const today = new Date();
-    today.setHours(23, 59, 59, 999);
+  const onSubmit = (values: RegisterFormValues) => {
+    if (registerLoading) return;
+    dispatch(clearError());
+    dispatch(clearRegistrationNotice());
 
-    if (!firstName.trim()) {
-      nextErrors.firstName = 'First name is required.';
-    }
-    if (!lastName.trim()) {
-      nextErrors.lastName = 'Last name is required.';
-    }
-    if (!address.trim()) {
-      nextErrors.address = 'Address is required.';
-    }
-    if (!email.trim()) {
-      nextErrors.email = 'Email address is required.';
-    } else if (!EMAIL_REGEX.test(email.trim())) {
-      nextErrors.email = 'Please enter a valid email address.';
-    }
-    if (!dateOfBirth) {
-      nextErrors.dateOfBirth = 'Please select your date of birth.';
-    } else if (dateOfBirth > today) {
-      nextErrors.dateOfBirth = 'Date of birth cannot be in the future.';
-    }
-    if (!password) {
-      nextErrors.password = 'Password is required.';
-    } else if (password.length < 6) {
-      nextErrors.password = 'Password must be at least 6 characters.';
-    }
-    if (!confirmPassword) {
-      nextErrors.confirmPassword = 'Please confirm your password.';
-    } else if (confirmPassword !== password) {
-      nextErrors.confirmPassword = 'Passwords do not match.';
-    }
-
-    setErrors(nextErrors);
-    return Object.keys(nextErrors).length === 0;
-  };
-
-  const handleRegister = () => {
-    setDevNotice(null);
-    if (!validate()) {
-      return;
-    }
-
-    setDevNotice(
-      'UI preview only: account creation is not connected yet. Registration will be integrated in the next milestone.'
+    // confirmPassword is validated locally and never sent to DummyJSON
+    dispatch(
+      registerUser({
+        firstName: values.firstName.trim(),
+        lastName: values.lastName.trim(),
+        address: values.address.trim(),
+        email: values.email.trim(),
+        dateOfBirth: values.dateOfBirth,
+        password: values.password,
+      })
     );
   };
 
@@ -125,118 +111,189 @@ export function RegisterScreen() {
               />
 
               <View style={styles.form}>
-                <AuthInput
-                  placeholder="First Name"
-                  value={firstName}
-                  onChangeText={(text) => {
-                    setFirstName(text);
-                    clearFieldError('firstName');
-                  }}
-                  leftIcon="user"
-                  autoCapitalize="words"
-                  autoComplete="given-name"
-                  textContentType="givenName"
-                  returnKeyType="next"
-                  error={errors.firstName}
+                <Controller
+                  control={control}
+                  name="firstName"
+                  render={({ field: { onChange, value } }) => (
+                    <AuthInput
+                      placeholder="First Name"
+                      value={value}
+                      onChangeText={(text) => {
+                        clearFeedback();
+                        onChange(text);
+                      }}
+                      leftIcon="user"
+                      autoCapitalize="words"
+                      autoComplete="given-name"
+                      textContentType="givenName"
+                      returnKeyType="next"
+                      disabled={registerLoading}
+                      error={errors.firstName?.message}
+                    />
+                  )}
                 />
 
-                <AuthInput
-                  placeholder="Last Name"
-                  value={lastName}
-                  onChangeText={(text) => {
-                    setLastName(text);
-                    clearFieldError('lastName');
-                  }}
-                  leftIcon="user"
-                  autoCapitalize="words"
-                  autoComplete="family-name"
-                  textContentType="familyName"
-                  returnKeyType="next"
-                  error={errors.lastName}
+                <Controller
+                  control={control}
+                  name="lastName"
+                  render={({ field: { onChange, value } }) => (
+                    <AuthInput
+                      placeholder="Last Name"
+                      value={value}
+                      onChangeText={(text) => {
+                        clearFeedback();
+                        onChange(text);
+                      }}
+                      leftIcon="user"
+                      autoCapitalize="words"
+                      autoComplete="family-name"
+                      textContentType="familyName"
+                      returnKeyType="next"
+                      disabled={registerLoading}
+                      error={errors.lastName?.message}
+                    />
+                  )}
                 />
 
-                <AuthInput
-                  placeholder="Address"
-                  value={address}
-                  onChangeText={(text) => {
-                    setAddress(text);
-                    clearFieldError('address');
-                  }}
-                  leftIcon="map-pin"
-                  autoCapitalize="words"
-                  autoComplete="street-address"
-                  textContentType="fullStreetAddress"
-                  returnKeyType="next"
-                  error={errors.address}
+                <Controller
+                  control={control}
+                  name="address"
+                  render={({ field: { onChange, value } }) => (
+                    <AuthInput
+                      placeholder="Address"
+                      value={value}
+                      onChangeText={(text) => {
+                        clearFeedback();
+                        onChange(text);
+                      }}
+                      leftIcon="map-pin"
+                      autoCapitalize="words"
+                      autoComplete="street-address"
+                      textContentType="fullStreetAddress"
+                      returnKeyType="next"
+                      disabled={registerLoading}
+                      error={errors.address?.message}
+                    />
+                  )}
                 />
 
-                <AuthInput
-                  placeholder="Email Address"
-                  value={email}
-                  onChangeText={(text) => {
-                    setEmail(text);
-                    clearFieldError('email');
-                  }}
-                  leftIcon="mail"
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoComplete="email"
-                  textContentType="emailAddress"
-                  returnKeyType="next"
-                  error={errors.email}
+                <Controller
+                  control={control}
+                  name="email"
+                  render={({ field: { onChange, value } }) => (
+                    <AuthInput
+                      placeholder="Email Address"
+                      value={value}
+                      onChangeText={(text) => {
+                        clearFeedback();
+                        onChange(text);
+                      }}
+                      leftIcon="mail"
+                      keyboardType="email-address"
+                      autoCapitalize="none"
+                      autoComplete="email"
+                      textContentType="emailAddress"
+                      returnKeyType="next"
+                      disabled={registerLoading}
+                      error={errors.email?.message}
+                    />
+                  )}
                 />
 
-                <AuthInput
-                  placeholder="Date of Birth"
-                  value={dateOfBirth ? formatDateOfBirth(dateOfBirth) : ''}
-                  leftIcon="calendar"
-                  rightIcon="calendar"
-                  onPress={() => setIsDatePickerVisible(true)}
-                  accessibilityLabel="Select Date of Birth"
-                  error={errors.dateOfBirth}
+                <Controller
+                  control={control}
+                  name="dateOfBirth"
+                  render={({ field: { value } }) => (
+                    <AuthInput
+                      placeholder="Date of Birth"
+                      value={value ? formatDateOfBirth(value) : ''}
+                      leftIcon="calendar"
+                      rightIcon="calendar"
+                      onPress={() => setIsDatePickerVisible(true)}
+                      disabled={registerLoading}
+                      accessibilityLabel="Select Date of Birth"
+                      error={errors.dateOfBirth?.message}
+                    />
+                  )}
                 />
 
-                <AuthInput
-                  placeholder="Password"
-                  value={password}
-                  onChangeText={(text) => {
-                    setPassword(text);
-                    clearFieldError('password');
-                  }}
-                  leftIcon="lock"
-                  isPassword
-                  autoComplete="new-password"
-                  textContentType="newPassword"
-                  returnKeyType="next"
-                  error={errors.password}
+                <Controller
+                  control={control}
+                  name="password"
+                  render={({ field: { onChange, value } }) => (
+                    <AuthInput
+                      placeholder="Password"
+                      value={value}
+                      onChangeText={(text) => {
+                        clearFeedback();
+                        onChange(text);
+                      }}
+                      leftIcon="lock"
+                      isPassword
+                      autoComplete="new-password"
+                      textContentType="newPassword"
+                      returnKeyType="next"
+                      disabled={registerLoading}
+                      error={errors.password?.message}
+                    />
+                  )}
                 />
 
-                <AuthInput
-                  placeholder="Confirm Password"
-                  value={confirmPassword}
-                  onChangeText={(text) => {
-                    setConfirmPassword(text);
-                    clearFieldError('confirmPassword');
-                  }}
-                  leftIcon="lock"
-                  isPassword
-                  autoComplete="new-password"
-                  textContentType="newPassword"
-                  returnKeyType="done"
-                  onSubmitEditing={handleRegister}
-                  error={errors.confirmPassword}
+                <Controller
+                  control={control}
+                  name="confirmPassword"
+                  render={({ field: { onChange, value } }) => (
+                    <AuthInput
+                      placeholder="Confirm Password"
+                      value={value}
+                      onChangeText={(text) => {
+                        clearFeedback();
+                        onChange(text);
+                      }}
+                      leftIcon="lock"
+                      isPassword
+                      autoComplete="new-password"
+                      textContentType="newPassword"
+                      returnKeyType="done"
+                      onSubmitEditing={() => {
+                        void handleSubmit(onSubmit)();
+                      }}
+                      disabled={registerLoading}
+                      error={errors.confirmPassword?.message}
+                    />
+                  )}
                 />
 
-                {devNotice ? (
+                {authError ? (
+                  <View accessibilityRole="alert" style={styles.errorBanner}>
+                    <Feather name="alert-circle" size={16} color="#FF7A99" />
+                    <Text style={styles.errorBannerText}>{authError}</Text>
+                  </View>
+                ) : null}
+
+                {registrationNotice ? (
                   <View accessibilityRole="alert" style={styles.noticeBox}>
-                    <Feather name="info" size={16} color={Colors.dark.accent} />
-                    <Text style={styles.noticeText}>{devNotice}</Text>
+                    <View style={styles.noticeHeader}>
+                      <Feather name="info" size={16} color={Colors.dark.accent} />
+                      <Text style={styles.noticeText}>{registrationNotice}</Text>
+                    </View>
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => router.replace('/login')}
+                      style={({ pressed }) => [
+                        styles.continueLoginButton,
+                        pressed && styles.pressed,
+                      ]}>
+                      <Text style={styles.continueLoginText}>Continue to Login</Text>
+                    </Pressable>
                   </View>
                 ) : null}
 
                 <PrimaryButton
                   label="Create Account"
-                  onPress={handleRegister}
+                  onPress={handleSubmit(onSubmit)}
+                  loading={registerLoading}
+                  disabled={registerLoading}
                   gradientColors={[Colors.dark.primary, Colors.dark.accent]}
                   style={styles.submitButton}
                 />
@@ -247,6 +304,7 @@ export function RegisterScreen() {
                 <Pressable
                   accessibilityRole="link"
                   accessibilityLabel="Login"
+                  disabled={registerLoading}
                   onPress={() => router.push('/login')}
                   hitSlop={{ top: 8, bottom: 8, left: 4, right: 8 }}
                   style={({ pressed }) => [styles.footerLinkButton, pressed && styles.pressed]}>
@@ -259,12 +317,15 @@ export function RegisterScreen() {
 
         <DateOfBirthPickerModal
           visible={isDatePickerVisible}
-          value={dateOfBirth}
+          value={selectedDateOfBirth}
           onCancel={() => setIsDatePickerVisible(false)}
           onConfirm={(selectedDate) => {
-            setDateOfBirth(selectedDate);
+            clearFeedback();
+            setValue('dateOfBirth', selectedDate, {
+              shouldValidate: true,
+              shouldDirty: true,
+            });
             setIsDatePickerVisible(false);
-            clearFieldError('dateOfBirth');
           }}
         />
       </SafeAreaView>
@@ -293,21 +354,55 @@ const styles = StyleSheet.create({
     width: '100%',
     gap: Spacing.two + 4,
   },
-  noticeBox: {
+  errorBanner: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: Spacing.two,
-    backgroundColor: 'rgba(40, 21, 72, 0.85)',
+    backgroundColor: 'rgba(65, 16, 44, 0.85)',
+    borderColor: '#FF7A99',
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: Spacing.three,
+  },
+  errorBannerText: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 19,
+    color: '#FFD6E0',
+  },
+  noticeBox: {
+    gap: Spacing.three,
+    backgroundColor: 'rgba(40, 21, 72, 0.9)',
     borderColor: Colors.dark.accent,
     borderWidth: 1,
     borderRadius: 12,
     padding: Spacing.three,
+  },
+  noticeHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: Spacing.two,
   },
   noticeText: {
     flex: 1,
     fontSize: 13,
     lineHeight: 19,
     color: Colors.dark.textSecondary,
+  },
+  continueLoginButton: {
+    minHeight: 48,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.dark.accent,
+    backgroundColor: 'rgba(146, 40, 245, 0.22)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.three,
+  },
+  continueLoginText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: Colors.dark.text,
   },
   submitButton: {
     marginTop: Spacing.two,

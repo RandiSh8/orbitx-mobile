@@ -1,6 +1,8 @@
 import { Feather } from '@expo/vector-icons';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -17,31 +19,28 @@ import { Colors, MaxContentWidth, Spacing } from '@/constants/theme';
 import { AuthBackground } from '@/features/auth/components/AuthBackground';
 import { AuthHeader } from '@/features/auth/components/AuthHeader';
 import { AuthInput } from '@/features/auth/components/AuthInput';
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import {
+  forgotPasswordSchema,
+  type ForgotPasswordFormValues,
+} from '@/features/auth/validation/authSchemas';
 
 export function ForgotPasswordScreen() {
-  const [email, setEmail] = useState('');
-  const [error, setError] = useState<string | undefined>(undefined);
-  const [devNotice, setDevNotice] = useState<string | null>(null);
+  const [demoNotice, setDemoNotice] = useState<string | null>(null);
 
-  const handleSubmit = () => {
-    setDevNotice(null);
-    const trimmed = email.trim();
+  const {
+    control,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<ForgotPasswordFormValues>({
+    resolver: zodResolver(forgotPasswordSchema),
+    defaultValues: {
+      email: '',
+    },
+  });
 
-    if (!trimmed) {
-      setError('Please enter your email address.');
-      return;
-    }
-
-    if (!EMAIL_REGEX.test(trimmed)) {
-      setError('Please enter a valid email address.');
-      return;
-    }
-
-    setError(undefined);
-    setDevNotice(
-      'Development placeholder: password reset emails are not connected yet. No email has been sent.'
+  const onSubmit = () => {
+    setDemoNotice(
+      'Demo mode notice: DummyJSON does not provide a password-reset email service. No reset email has been sent.'
     );
   };
 
@@ -64,34 +63,41 @@ export function ForgotPasswordScreen() {
               />
 
               <View style={styles.form}>
-                <AuthInput
-                  placeholder="Email Address"
-                  value={email}
-                  onChangeText={(text) => {
-                    setEmail(text);
-                    if (error) setError(undefined);
-                    if (devNotice) setDevNotice(null);
-                  }}
-                  leftIcon="mail"
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoComplete="email"
-                  textContentType="emailAddress"
-                  returnKeyType="done"
-                  onSubmitEditing={handleSubmit}
-                  error={error}
+                <Controller
+                  control={control}
+                  name="email"
+                  render={({ field: { onChange, value } }) => (
+                    <AuthInput
+                      placeholder="Email Address"
+                      value={value}
+                      onChangeText={(text) => {
+                        if (demoNotice) setDemoNotice(null);
+                        onChange(text);
+                      }}
+                      leftIcon="mail"
+                      keyboardType="email-address"
+                      autoCapitalize="none"
+                      autoComplete="email"
+                      textContentType="emailAddress"
+                      returnKeyType="done"
+                      onSubmitEditing={() => {
+                        void handleSubmit(onSubmit)();
+                      }}
+                      error={errors.email?.message}
+                    />
+                  )}
                 />
 
-                {devNotice ? (
+                {demoNotice ? (
                   <View accessibilityRole="alert" style={styles.noticeBox}>
                     <Feather name="info" size={16} color={Colors.dark.accent} />
-                    <Text style={styles.noticeText}>{devNotice}</Text>
+                    <Text style={styles.noticeText}>{demoNotice}</Text>
                   </View>
                 ) : null}
 
                 <PrimaryButton
                   label="Send Reset Link"
-                  onPress={handleSubmit}
+                  onPress={handleSubmit(onSubmit)}
                   gradientColors={[Colors.dark.primary, Colors.dark.accent]}
                   style={styles.submitButton}
                 />
