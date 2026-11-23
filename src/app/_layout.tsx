@@ -1,30 +1,64 @@
-import { Stack } from 'expo-router';
+import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
+import { Provider } from 'react-redux';
 
 import { ThemeProvider, useThemeContext } from '@/context/theme-context';
+import { restoreSession } from '@/features/auth/store/authThunks';
+import { store } from '@/store';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
+const PROTECTED_SEGMENTS = new Set(['home']);
+const UNAUTH_ONLY_SEGMENTS = new Set(['login', 'register', 'forgot-password']);
+
 function RootNavigator() {
-  const { colors, isDark, isLoaded } = useThemeContext();
+  const { colors, isDark, isLoaded: isThemeLoaded } = useThemeContext();
+  const dispatch = useAppDispatch();
+  const { status, isRestoringSession } = useAppSelector((state) => state.auth);
+  const segments = useSegments();
+  const router = useRouter();
+
+  const isAppReady = isThemeLoaded && !isRestoringSession;
 
   useEffect(() => {
-    if (isLoaded) {
+    dispatch(restoreSession());
+  }, [dispatch]);
+
+  useEffect(() => {
+    if (isAppReady) {
       SplashScreen.hideAsync().catch(() => {});
     }
-  }, [isLoaded]);
+  }, [isAppReady]);
 
   useEffect(() => {
-    if (isLoaded && Platform.OS !== 'web') {
+    if (isThemeLoaded && Platform.OS !== 'web') {
       SystemUI.setBackgroundColorAsync(colors.background).catch(() => {});
     }
-  }, [isLoaded, colors.background]);
+  }, [isThemeLoaded, colors.background]);
 
-  if (!isLoaded) {
+  useEffect(() => {
+    if (!isAppReady) {
+      return;
+    }
+
+    const rootSegment = segments[0];
+    const isProtectedRoute = Boolean(rootSegment && PROTECTED_SEGMENTS.has(rootSegment));
+    const isWelcomeRoute = !rootSegment;
+    const isAuthOnlyRoute = Boolean(rootSegment && UNAUTH_ONLY_SEGMENTS.has(rootSegment));
+
+    if (status === 'authenticated' && (isWelcomeRoute || isAuthOnlyRoute)) {
+      router.replace('/home');
+    } else if (status !== 'authenticated' && isProtectedRoute) {
+      router.replace('/login');
+    }
+  }, [isAppReady, status, segments, router]);
+
+  if (!isAppReady) {
     return null;
   }
 
@@ -49,6 +83,8 @@ function RootNavigator() {
         <Stack.Screen name="index" />
         <Stack.Screen name="login" />
         <Stack.Screen name="register" />
+        <Stack.Screen name="forgot-password" />
+        <Stack.Screen name="home" />
       </Stack>
     </>
   );
@@ -56,8 +92,10 @@ function RootNavigator() {
 
 export default function RootLayout() {
   return (
-    <ThemeProvider>
-      <RootNavigator />
-    </ThemeProvider>
+    <Provider store={store}>
+      <ThemeProvider>
+        <RootNavigator />
+      </ThemeProvider>
+    </Provider>
   );
 }
