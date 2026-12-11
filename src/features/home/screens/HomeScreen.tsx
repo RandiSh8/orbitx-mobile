@@ -27,6 +27,7 @@ import { LoadingCard } from '@/features/home/components/LoadingCard';
 import { SearchBar } from '@/features/home/components/SearchBar';
 import { useHomeFeed } from '@/features/home/hooks/useHomeFeed';
 import type { HomeCategoryId, SpaceArticle } from '@/features/home/types/articleTypes';
+import { OfflineBanner } from '@/features/offline/components/OfflineBanner';
 import { useTheme, useThemeContext } from '@/hooks/use-theme';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 
@@ -57,6 +58,9 @@ export function HomeScreen() {
     loading,
     refreshing,
     error,
+    isOnline,
+    isReconnectingSync,
+    offlineRefreshMessage,
     activeCategory,
     setActiveCategory,
     searchQuery,
@@ -158,6 +162,12 @@ export function HomeScreen() {
                 avatarUrl={user?.image}
                 onLogoutPress={handleLogout}
                 loggingOut={loggingOut}
+              />
+
+              <OfflineBanner
+                isOnline={isOnline}
+                isReconnectingSync={isReconnectingSync}
+                offlineRefreshMessage={offlineRefreshMessage}
               />
 
               <SearchBar value={searchQuery} onChangeText={handleSearchChange} />

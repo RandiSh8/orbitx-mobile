@@ -55,6 +55,18 @@ Protected Home (/home)
 - Tokens (`accessToken` and, when returned, `refreshToken`) are stored exclusively in **`expo-secure-store`** (`src/services/secureStorage.ts`)—never in `AsyncStorage` or Redux Persist, and passwords are never stored.
 - **Logout** clears tokens from `expo-secure-store`, resets Redux auth state, preserves the user's theme preference, and redirects to `/login`.
 
+## Offline-First Architecture
+
+OrbitX supports offline browsing so users can keep exploring space content even without an internet connection:
+
+- **Network Detection (`@react-native-community/netinfo`)**: `useNetworkStatusMonitor()` runs once in `src/app/_layout.tsx` and updates Redux `state.offline` (`isOnline`, `connectionType`, `lastSyncTime`) whenever connectivity changes.
+- **Local Caching (`AsyncStorage`)**: `src/features/offline/storage/cacheStorage.ts` caches the latest Home Feed under `@orbitx/home-feed-cache` (24-hour TTL) and viewed article details under `@orbitx/article-details-cache` (7-day TTL, bounded to 50 recent stories). Corrupted or missing cache entries are handled safely without crashing.
+- **Offline Browsing & Auto-Refresh**:
+  - When offline, `useHomeFeed` and `useArticleDetails` skip live API calls and serve cached content immediately, while `OfflineBanner` displays `"You are offline. Showing saved space data."`.
+  - Users can still scroll cached articles, search cached items locally, view cached details, and add/remove persisted Favourites (`@orbitx/favourites`).
+  - Pulling to refresh while offline shows `"Connect to the internet to refresh."` instead of spinning indefinitely.
+  - When connectivity returns (`offline → online`), OrbitX shows `"Back online. Updating space feed..."`, automatically refreshes the Home Feed, updates the cache, and records `lastSyncTime`.
+
 ## Demo Login Instructions
 
 Use any existing DummyJSON demo user's **username** and **password**, for example:
