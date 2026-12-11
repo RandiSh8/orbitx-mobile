@@ -16,6 +16,7 @@ import {
   clearStoredFavourites,
   saveFavourites,
 } from '@/features/favourites/utils/favouritesStorage';
+import { offlineReducer } from '@/features/offline/store/offlineSlice';
 
 const favouritesPersistenceMiddleware = createListenerMiddleware();
 
@@ -36,6 +37,7 @@ export const store = configureStore({
   reducer: {
     auth: authReducer,
     favourites: favouritesReducer,
+    offline: offlineReducer,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware().prepend(favouritesPersistenceMiddleware.middleware),

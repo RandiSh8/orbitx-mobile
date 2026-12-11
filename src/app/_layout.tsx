@@ -9,6 +9,7 @@ import { Provider } from 'react-redux';
 import { ThemeProvider, useThemeContext } from '@/context/theme-context';
 import { restoreSession } from '@/features/auth/store/authThunks';
 import { restoreFavourites } from '@/features/favourites/store/favouritesSlice';
+import { useNetworkStatusMonitor } from '@/features/offline/hooks/useNetworkStatus';
 import { store } from '@/store';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 
@@ -24,6 +25,8 @@ function RootNavigator() {
   const isFavouritesHydrated = useAppSelector((state) => state.favourites.hydrated);
   const segments = useSegments();
   const router = useRouter();
+
+  useNetworkStatusMonitor();
 
   const isAppReady = isThemeLoaded && !isRestoringSession && isFavouritesHydrated;
 
