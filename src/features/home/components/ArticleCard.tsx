@@ -4,6 +4,7 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
+import { FavouriteButton } from '@/features/favourites/components/FavouriteButton';
 import type { SpaceArticle } from '@/features/home/types/articleTypes';
 import { formatPublishedDate } from '@/features/home/utils/dateUtils';
 import { useTheme } from '@/hooks/use-theme';
@@ -59,7 +60,8 @@ export const ArticleCard = memo(function ArticleCard({ article, onPress }: Artic
         </Text>
       </View>
 
-      <View style={styles.chevronWrapper}>
+      <View style={styles.actionsColumn}>
+        <FavouriteButton article={article} variant="icon" />
         <Feather name="chevron-right" size={18} color={theme.textSecondary} />
       </View>
     </Pressable>
@@ -116,9 +118,11 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
   },
-  chevronWrapper: {
+  actionsColumn: {
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
+    alignSelf: 'stretch',
+    paddingVertical: 2,
   },
 });
 
