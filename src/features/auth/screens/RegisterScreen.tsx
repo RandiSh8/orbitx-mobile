@@ -53,6 +53,7 @@ export function RegisterScreen() {
       firstName: '',
       lastName: '',
       address: '',
+      username: '',
       email: '',
       password: '',
       confirmPassword: '',
@@ -84,6 +85,7 @@ export function RegisterScreen() {
         firstName: values.firstName.trim(),
         lastName: values.lastName.trim(),
         address: values.address.trim(),
+        username: values.username.trim(),
         email: values.email.trim(),
         dateOfBirth: values.dateOfBirth,
         password: values.password,
@@ -173,6 +175,28 @@ export function RegisterScreen() {
                       returnKeyType="next"
                       disabled={registerLoading}
                       error={errors.address?.message}
+                    />
+                  )}
+                />
+
+                <Controller
+                  control={control}
+                  name="username"
+                  render={({ field: { onChange, value } }) => (
+                    <AuthInput
+                      placeholder="Username"
+                      value={value}
+                      onChangeText={(text) => {
+                        clearFeedback();
+                        onChange(text);
+                      }}
+                      leftIcon="at-sign"
+                      autoCapitalize="none"
+                      autoComplete="username"
+                      textContentType="username"
+                      returnKeyType="next"
+                      disabled={registerLoading}
+                      error={errors.username?.message}
                     />
                   )}
                 />

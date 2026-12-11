@@ -5,11 +5,6 @@ import type {
   RegisterPayload,
   RegisterResult,
 } from '@/features/auth/types/authTypes';
-import {
-  AmbiguousEmailError,
-  EmailLookupNetworkError,
-  resolveUsernameByEmail,
-} from '@/features/auth/utils/emailToUsername';
 
 const DUMMYJSON_BASE_URL = 'https://dummyjson.com';
 const REQUEST_TIMEOUT_MS = 10000;
@@ -66,31 +61,13 @@ function formatBirthDateForApi(date: Date): string {
 }
 
 /**
- * Authenticates a user by resolving their email to a DummyJSON demo username
- * and verifying credentials against `POST /auth/login`.
+ * Authenticates a user directly against DummyJSON `POST /auth/login` using username and password.
  */
-export async function loginWithEmail(
+export async function loginWithUsername(
   credentials: LoginCredentials,
   fetchImpl: typeof fetch = fetch
 ): Promise<{ user: AuthUser; tokens: AuthTokens }> {
-  let username: string | null;
-
-  try {
-    username = await resolveUsernameByEmail(credentials.email, fetchImpl);
-  } catch (error) {
-    if (error instanceof AmbiguousEmailError) {
-      throw new AuthApiError('Invalid email or password.', 'INVALID_CREDENTIALS');
-    }
-    if (error instanceof EmailLookupNetworkError) {
-      throw new AuthApiError(error.message, 'NETWORK');
-    }
-    throw new AuthApiError('Unable to sign in right now. Please try again.', 'API_ERROR');
-  }
-
-  // Do not reveal whether an account exists for the entered email
-  if (!username) {
-    throw new AuthApiError('Invalid email or password.', 'INVALID_CREDENTIALS');
-  }
+  const username = credentials.username.trim();
 
   const response = await fetchWithTimeout(
     `${DUMMYJSON_BASE_URL}/auth/login`,
@@ -107,7 +84,7 @@ export async function loginWithEmail(
   );
 
   if (response.status === 400 || response.status === 401) {
-    throw new AuthApiError('Invalid email or password.', 'INVALID_CREDENTIALS');
+    throw new AuthApiError('Invalid username or password.', 'INVALID_CREDENTIALS');
   }
 
   if (!response.ok) {
@@ -123,7 +100,7 @@ export async function loginWithEmail(
   const user: AuthUser = {
     id: data.id,
     username: data.username ?? username,
-    email: data.email ?? credentials.email.trim(),
+    email: data.email ?? '',
     firstName: data.firstName ?? '',
     lastName: data.lastName ?? '',
     gender: data.gender,
@@ -156,6 +133,7 @@ export async function registerDemoUser(
       body: JSON.stringify({
         firstName: payload.firstName.trim(),
         lastName: payload.lastName.trim(),
+        username: payload.username.trim(),
         email: payload.email.trim(),
         birthDate: formatBirthDateForApi(payload.dateOfBirth),
         address: {
@@ -181,6 +159,7 @@ export async function registerDemoUser(
     id: data.id,
     firstName: data.firstName ?? payload.firstName.trim(),
     lastName: data.lastName ?? payload.lastName.trim(),
+    username: data.username ?? payload.username.trim(),
     email: data.email ?? payload.email.trim(),
     message: DEMO_REGISTRATION_MESSAGE,
   };
@@ -270,4 +249,3 @@ export async function refreshAuthSession(
       : {}),
   };
 }
-

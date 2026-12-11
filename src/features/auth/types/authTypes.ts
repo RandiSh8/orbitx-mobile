@@ -16,7 +16,7 @@ export interface AuthTokens {
 export type AuthStatus = 'idle' | 'authenticated' | 'unauthenticated';
 
 export interface LoginCredentials {
-  email: string;
+  username: string;
   password: string;
 }
 
@@ -24,6 +24,7 @@ export interface RegisterPayload {
   firstName: string;
   lastName: string;
   address: string;
+  username: string;
   email: string;
   dateOfBirth: Date;
   password: string;
@@ -33,14 +34,9 @@ export interface RegisterResult {
   id: number;
   firstName: string;
   lastName: string;
+  username: string;
   email: string;
   message: string;
-}
-
-export interface DummyJsonUserSummary {
-  id: number;
-  email: string;
-  username: string;
 }
 
 export interface AuthState {
@@ -52,4 +48,3 @@ export interface AuthState {
   registrationNotice: string | null;
   isRestoringSession: boolean;
 }
-

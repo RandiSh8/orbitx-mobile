@@ -13,7 +13,7 @@ import { useAppDispatch, useAppSelector } from '@/store/hooks';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
-const PROTECTED_SEGMENTS = new Set(['home']);
+const PROTECTED_SEGMENTS = new Set(['(tabs)', 'home']);
 const UNAUTH_ONLY_SEGMENTS = new Set(['login', 'register', 'forgot-password']);
 
 function RootNavigator() {
@@ -84,7 +84,7 @@ function RootNavigator() {
         <Stack.Screen name="login" />
         <Stack.Screen name="register" />
         <Stack.Screen name="forgot-password" />
-        <Stack.Screen name="home" />
+        <Stack.Screen name="(tabs)" />
       </Stack>
     </>
   );

@@ -29,14 +29,14 @@ describe('authReducer', () => {
   it('handles loginUser.fulfilled by setting authenticated user and clearing error', () => {
     const pendingState = authReducer(
       { ...initialAuthState, error: 'Previous error' },
-      loginUser.pending('req-1', { email: mockUser.email, password: 'secret' })
+      loginUser.pending('req-1', { username: mockUser.username, password: 'secret' })
     );
     expect(pendingState.loading).toBe(true);
     expect(pendingState.error).toBeNull();
 
     const fulfilledState = authReducer(
       pendingState,
-      loginUser.fulfilled(mockUser, 'req-1', { email: mockUser.email, password: 'secret' })
+      loginUser.fulfilled(mockUser, 'req-1', { username: mockUser.username, password: 'secret' })
     );
     expect(fulfilledState.loading).toBe(false);
     expect(fulfilledState.status).toBe('authenticated');
@@ -66,7 +66,7 @@ describe('authReducer', () => {
   it('handles clearError and restoreSession.fulfilled safely', () => {
     const errored = {
       ...initialAuthState,
-      error: 'Invalid email or password.',
+      error: 'Invalid username or password.',
     };
     expect(authReducer(errored, clearError()).error).toBeNull();
 
@@ -79,4 +79,3 @@ describe('authReducer', () => {
     expect(restored.user).toEqual(mockUser);
   });
 });
-

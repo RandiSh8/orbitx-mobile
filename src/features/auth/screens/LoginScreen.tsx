@@ -35,7 +35,7 @@ export function LoginScreen() {
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      email: '',
+      username: '',
       password: '',
     },
   });
@@ -51,7 +51,7 @@ export function LoginScreen() {
     dispatch(clearError());
     dispatch(
       loginUser({
-        email: values.email.trim(),
+        username: values.username.trim(),
         password: values.password,
       })
     );
@@ -78,23 +78,22 @@ export function LoginScreen() {
               <View style={styles.form}>
                 <Controller
                   control={control}
-                  name="email"
+                  name="username"
                   render={({ field: { onChange, value } }) => (
                     <AuthInput
-                      placeholder="Email Address"
+                      placeholder="Username"
                       value={value}
                       onChangeText={(text) => {
                         if (authError) dispatch(clearError());
                         onChange(text);
                       }}
-                      leftIcon="mail"
-                      keyboardType="email-address"
+                      leftIcon="user"
                       autoCapitalize="none"
-                      autoComplete="email"
-                      textContentType="emailAddress"
+                      autoComplete="username"
+                      textContentType="username"
                       returnKeyType="next"
                       disabled={loading}
-                      error={errors.email?.message}
+                      error={errors.username?.message}
                     />
                   )}
                 />

@@ -20,37 +20,46 @@ OrbitX is a space exploration mobile application developed using React Native, E
 
 Authentication is organized in a feature-based structure under `src/features/auth/`, with global store setup in `src/store/` and token persistence in `src/services/secureStorage.ts`:
 
-- **State Management (Redux Toolkit)**: Uses `createSlice` + `createAsyncThunk` (`authSlice.ts`, `authThunks.ts`) for `loginUser`, `registerUser`, `restoreSession`, `logoutUser`, and `clearError`. `createAsyncThunk` was chosen over RTK Query because the email-to-username demo adapter and SecureStore token-refresh flow require multi-step imperative choreography that is simpler and clearer to maintain with thunks.
-- **Independent Theme Context**: `ThemeContext` remains independent from Redux and stores only the user's non-sensitive Light/Dark/System preference in `AsyncStorage`.
-- **Protected Navigation**: `src/app/_layout.tsx` dispatches `restoreSession()` on startup, holds the splash screen until both theme and session restoration complete, redirects authenticated users to `/home`, and redirects unauthenticated users away from protected routes to `/login`.
+```text
+User enters Username + Password
+  ↓
+React Hook Form + Zod validation
+  ↓
+Redux Toolkit async thunk (loginUser)
+  ↓
+DummyJSON POST /auth/login
+  ↓
+Access token (and refresh token) returned
+  ↓
+SecureStore (expo-secure-store)
+  ↓
+Redux authentication state
+  ↓
+Protected Home (/home)
+```
 
-### DummyJSON API Integration & Email-to-Username Demo Adapter
+- **State Management (Redux Toolkit):** Uses `createSlice` + `createAsyncThunk` (`authSlice.ts`, `authThunks.ts`) for `loginUser`, `registerUser`, `restoreSession`, `logoutUser`, and `clearError`. `createAsyncThunk` was chosen over RTK Query because session restoration and token refresh (`SecureStore` → `GET /auth/me` → `POST /auth/refresh` → `SecureStore`) require clean imperative orchestration.
+- **Independent Theme Context:** `ThemeContext` remains independent from Redux and stores only the user's non-sensitive Light/Dark/System preference in `AsyncStorage`.
+- **Protected Navigation:** `src/app/_layout.tsx` dispatches `restoreSession()` on startup, holds the splash screen until both theme and session restoration complete, redirects authenticated users to `/home`, and redirects unauthenticated users away from protected routes to `/login`.
 
-OrbitX's Login screen uses **Email Address + Password** (no Username field). Because DummyJSON's `POST /auth/login` endpoint expects a `username`, `src/features/auth/utils/emailToUsername.ts` implements a **demo-only adapter**:
+### DummyJSON API Integration
 
-1. Trims and lowercases the entered email address.
-2. Resolves the email to a DummyJSON `username` via targeted lookup (`GET /users/filter?key=email&value=...`), with a controlled paginated fallback (`GET /users?limit=100&skip=...`) to handle case differences safely and reject ambiguous/duplicate matches.
-3. Authenticates credentials against `POST https://dummyjson.com/auth/login` (`expiresInMins: 30`). Authentication succeeds **only** if DummyJSON verifies the password and returns a valid `accessToken`.
-4. Returns a generic `"Invalid email or password."` error for unknown emails or wrong passwords without leaking account existence.
+- **Login (`POST https://dummyjson.com/auth/login`):** Sends `{ username, password, expiresInMins: 30 }` directly to DummyJSON and authenticates only when DummyJSON returns a valid user and `accessToken`.
+- **Session Verification (`GET https://dummyjson.com/auth/me`):** Validates the stored `accessToken` on app startup.
+- **Token Refresh (`POST https://dummyjson.com/auth/refresh`):** Refreshes expired access tokens using the stored `refreshToken` and persists the updated token(s) in `expo-secure-store`. If refresh fails, tokens are cleared and the user is returned to Login.
+- **Simulated Registration (`POST https://dummyjson.com/users/add`):** Validates all 8 fields (First Name, Last Name, Address, Username, Email Address, Date of Birth, Password, Confirm Password) with React Hook Form + Zod and submits supported fields (never sending `confirmPassword`). Because DummyJSON simulates user creation and does **not** persist new login accounts, OrbitX does not auto-login after registration; instead, it displays a clear demo-mode notice with a **Continue to Login** button.
+- **Forgot Password:** DummyJSON does not provide a password-reset email service, so the screen validates email format and shows a clear demo placeholder notice without calling a fake endpoint.
 
-> **Note:** The email-to-username lookup is strictly a demo adapter for the public DummyJSON dataset and is not intended as a production authentication pattern.
-
-### Secure Token Storage & Session Restoration
+### Secure Token Storage & Logout
 
 - Tokens (`accessToken` and, when returned, `refreshToken`) are stored exclusively in **`expo-secure-store`** (`src/services/secureStorage.ts`)—never in `AsyncStorage` or Redux Persist, and passwords are never stored.
-- On app restart, `restoreSession()` validates the stored access token via `GET https://dummyjson.com/auth/me`. If expired (`401`/`403`) and a refresh token is present, it attempts `POST https://dummyjson.com/auth/refresh`, saves the new token(s), and re-validates via `/auth/me`. If refresh fails, stored tokens are cleared and the user is returned to Login.
 - **Logout** clears tokens from `expo-secure-store`, resets Redux auth state, preserves the user's theme preference, and redirects to `/login`.
-
-### Simulated Registration & Forgot Password Limitations
-
-- **Create Account (`POST https://dummyjson.com/users/add`)**: Validates all 7 fields with React Hook Form + Zod and submits supported fields (never sending `confirmPassword`). Because DummyJSON simulates user creation and does **not** persist new login accounts, OrbitX does not auto-login after registration; instead, it displays a clear demo-mode notice with a **Continue to Login** button.
-- **Forgot Password**: DummyJSON does not provide a password-reset email service, so the screen validates email format and shows a clear demo placeholder notice without calling a fake endpoint.
 
 ## Demo Login Instructions
 
-Use any existing DummyJSON demo user's **email** and **password**, for example:
+Use any existing DummyJSON demo user's **username** and **password**, for example:
 
-- **Email:** `emily.johnson@x.dummyjson.com`
+- **Username:** `emilys`
 - **Password:** `emilyspass`
 
 (Additional demo accounts are listed at `https://dummyjson.com/users`.)

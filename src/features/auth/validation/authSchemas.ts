@@ -10,11 +10,7 @@ function isValidNonFutureDate(date: Date): boolean {
 }
 
 export const loginSchema = z.object({
-  email: z
-    .string()
-    .trim()
-    .min(1, 'Please enter your email address.')
-    .email('Please enter a valid email address.'),
+  username: z.string().trim().min(1, 'Please enter your username.'),
   password: z.string().min(1, 'Please enter your password.'),
 });
 
@@ -25,6 +21,15 @@ export const registerSchema = z
     firstName: z.string().trim().min(1, 'First name is required.'),
     lastName: z.string().trim().min(1, 'Last name is required.'),
     address: z.string().trim().min(1, 'Address is required.'),
+    username: z
+      .string()
+      .trim()
+      .min(1, 'Username is required.')
+      .min(3, 'Username must be at least 3 characters.')
+      .regex(
+        /^[a-zA-Z0-9._-]+$/,
+        'Username can only contain letters, numbers, dots, hyphens, and underscores.'
+      ),
     email: z
       .string()
       .trim()
@@ -60,4 +65,3 @@ export const forgotPasswordSchema = z.object({
 });
 
 export type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>;
-
