@@ -3,7 +3,7 @@ import { createAsyncThunk } from '@reduxjs/toolkit';
 import {
   AuthApiError,
   fetchCurrentUser,
-  loginWithEmail,
+  loginWithUsername,
   refreshAuthSession,
   registerDemoUser,
 } from '@/features/auth/api/authApi';
@@ -35,7 +35,7 @@ export const loginUser = createAsyncThunk<
   { rejectValue: string }
 >('auth/loginUser', async (credentials, { rejectWithValue }) => {
   try {
-    const { user, tokens } = await loginWithEmail(credentials);
+    const { user, tokens } = await loginWithUsername(credentials);
     await saveAuthTokens(tokens);
     return user;
   } catch (error) {

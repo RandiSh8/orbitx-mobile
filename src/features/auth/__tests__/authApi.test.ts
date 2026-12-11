@@ -1,5 +1,5 @@
 /// <reference types="jest" />
-import { AuthApiError, loginWithEmail, registerDemoUser } from '@/features/auth/api/authApi';
+import { AuthApiError, loginWithUsername, registerDemoUser } from '@/features/auth/api/authApi';
 
 function createMockResponse(body: unknown, status = 200): Response {
   return {
@@ -9,61 +9,66 @@ function createMockResponse(body: unknown, status = 200): Response {
   } as Response;
 }
 
-describe('loginWithEmail (email-to-username adapter)', () => {
-  it('does not authenticate when email resolves but DummyJSON rejects the password', async () => {
+describe('loginWithUsername', () => {
+  it('calls POST /auth/login directly and returns user and tokens on success', async () => {
     const mockFetch = jest
       .fn<Promise<Response>, [RequestInfo | URL, RequestInit?]>()
       .mockResolvedValueOnce(
         createMockResponse({
-          users: [
-            {
-              id: 1,
-              email: 'emily.johnson@x.dummyjson.com',
-              username: 'emilys',
-            },
-          ],
-          total: 1,
+          id: 1,
+          username: 'emilys',
+          email: 'emily.johnson@x.dummyjson.com',
+          firstName: 'Emily',
+          lastName: 'Johnson',
+          accessToken: 'mock-access-token',
+          refreshToken: 'mock-refresh-token',
         })
-      )
+      );
+
+    const result = await loginWithUsername(
+      {
+        username: '  emilys  ',
+        password: 'emilyspass',
+      },
+      mockFetch as unknown as typeof fetch
+    );
+
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(mockFetch.mock.calls[0][0]).toBe('https://dummyjson.com/auth/login');
+    const requestBody = JSON.parse(String(mockFetch.mock.calls[0][1]?.body));
+    expect(requestBody).toEqual({
+      username: 'emilys',
+      password: 'emilyspass',
+      expiresInMins: 30,
+    });
+    expect(result.user.username).toBe('emilys');
+    expect(result.tokens).toEqual({
+      accessToken: 'mock-access-token',
+      refreshToken: 'mock-refresh-token',
+    });
+  });
+
+  it('throws INVALID_CREDENTIALS when DummyJSON rejects username or password', async () => {
+    const mockFetch = jest
+      .fn<Promise<Response>, [RequestInfo | URL, RequestInit?]>()
       .mockResolvedValueOnce(createMockResponse({ message: 'Invalid credentials' }, 400));
 
     await expect(
-      loginWithEmail(
+      loginWithUsername(
         {
-          email: '  EMILY.JOHNSON@x.dummyjson.com ',
+          username: 'emilys',
           password: 'wrong-password',
         },
         mockFetch as unknown as typeof fetch
       )
-    ).rejects.toThrow(new AuthApiError('Invalid email or password.', 'INVALID_CREDENTIALS'));
+    ).rejects.toThrow(new AuthApiError('Invalid username or password.', 'INVALID_CREDENTIALS'));
 
-    expect(mockFetch).toHaveBeenCalledTimes(2);
-    expect(mockFetch.mock.calls[1][0]).toBe('https://dummyjson.com/auth/login');
-  });
-
-  it('rejects unknown emails without calling /auth/login', async () => {
-    const mockFetch = jest
-      .fn<Promise<Response>, [RequestInfo | URL, RequestInit?]>()
-      .mockResolvedValueOnce(createMockResponse({ users: [], total: 0 }))
-      .mockResolvedValueOnce(createMockResponse({ users: [], total: 0 }));
-
-    await expect(
-      loginWithEmail(
-        {
-          email: 'unknown@orbitx.space',
-          password: 'some-password',
-        },
-        mockFetch as unknown as typeof fetch
-      )
-    ).rejects.toThrow('Invalid email or password.');
-
-    const calledUrls = mockFetch.mock.calls.map((call) => String(call[0]));
-    expect(calledUrls).not.toContain('https://dummyjson.com/auth/login');
+    expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 });
 
 describe('registerDemoUser', () => {
-  it('submits supported user fields to /users/add and excludes confirmPassword', async () => {
+  it('submits supported user fields including username to /users/add and excludes confirmPassword', async () => {
     const mockFetch = jest
       .fn<Promise<Response>, [RequestInfo | URL, RequestInit?]>()
       .mockResolvedValueOnce(
@@ -71,6 +76,7 @@ describe('registerDemoUser', () => {
           id: 209,
           firstName: 'Ada',
           lastName: 'Lovelace',
+          username: 'ada_lovelace',
           email: 'ada@orbitx.space',
         })
       );
@@ -80,6 +86,7 @@ describe('registerDemoUser', () => {
         firstName: 'Ada',
         lastName: 'Lovelace',
         address: '123 Orbit Way',
+        username: 'ada_lovelace',
         email: 'ada@orbitx.space',
         dateOfBirth: new Date(1998, 4, 14),
         password: 'password123',
@@ -88,11 +95,12 @@ describe('registerDemoUser', () => {
     );
 
     expect(result.id).toBe(209);
+    expect(result.username).toBe('ada_lovelace');
     const requestInit = mockFetch.mock.calls[0][1];
     const parsedBody = JSON.parse(String(requestInit?.body));
     expect(parsedBody.confirmPassword).toBeUndefined();
+    expect(parsedBody.username).toBe('ada_lovelace');
     expect(parsedBody.birthDate).toBe('1998-05-14');
     expect(parsedBody.address).toEqual({ address: '123 Orbit Way' });
   });
 });
-
