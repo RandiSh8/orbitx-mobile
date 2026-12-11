@@ -3,20 +3,19 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { OrbitXLogo } from '@/components/ui/OrbitXLogo';
 import { Spacing } from '@/constants/theme';
-import { FavouriteButton } from '@/features/details/components/FavouriteButton';
+import { FavouriteButton } from '@/features/favourites/components/FavouriteButton';
+import type { FavouriteArticle } from '@/features/favourites/types/favouriteTypes';
 import { useTheme, useThemeContext } from '@/hooks/use-theme';
 
 export interface DetailsHeaderProps {
   onBackPress: () => void;
-  isFavourite?: boolean;
-  onToggleFavourite?: (nextValue: boolean) => void;
+  article: FavouriteArticle | null;
   disableFavourite?: boolean;
 }
 
 export function DetailsHeader({
   onBackPress,
-  isFavourite,
-  onToggleFavourite,
+  article,
   disableFavourite = false,
 }: DetailsHeaderProps) {
   const theme = useTheme();
@@ -41,11 +40,7 @@ export function DetailsHeader({
 
       <OrbitXLogo size={24} adaptive={!isDark} />
 
-      <FavouriteButton
-        isFavourite={isFavourite}
-        onToggle={onToggleFavourite}
-        disabled={disableFavourite}
-      />
+      <FavouriteButton article={article} variant="circle" disabled={disableFavourite} />
     </View>
   );
 }
@@ -68,4 +63,3 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
 });
-

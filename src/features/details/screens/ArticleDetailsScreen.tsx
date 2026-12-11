@@ -11,6 +11,7 @@ import { DetailsHeader } from '@/features/details/components/DetailsHeader';
 import { DetailsSkeleton } from '@/features/details/components/DetailsSkeleton';
 import { MetadataRow } from '@/features/details/components/MetadataRow';
 import { useArticleDetails } from '@/features/details/hooks/useArticleDetails';
+import { articleDetailsToFavourite } from '@/features/favourites/types/favouriteTypes';
 import { EmptyState } from '@/features/home/components/EmptyState';
 import { ErrorView } from '@/features/home/components/ErrorView';
 import { useTheme, useThemeContext } from '@/hooks/use-theme';
@@ -53,6 +54,7 @@ export function ArticleDetailsScreen({ id }: ArticleDetailsScreenProps) {
           <View style={styles.contentWrapper}>
             <DetailsHeader
               onBackPress={handleBack}
+              article={article ? articleDetailsToFavourite(article) : null}
               disableFavourite={loading || !article}
             />
 

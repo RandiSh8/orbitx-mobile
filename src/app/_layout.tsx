@@ -8,6 +8,7 @@ import { Provider } from 'react-redux';
 
 import { ThemeProvider, useThemeContext } from '@/context/theme-context';
 import { restoreSession } from '@/features/auth/store/authThunks';
+import { restoreFavourites } from '@/features/favourites/store/favouritesSlice';
 import { store } from '@/store';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 
@@ -20,13 +21,15 @@ function RootNavigator() {
   const { colors, isDark, isLoaded: isThemeLoaded } = useThemeContext();
   const dispatch = useAppDispatch();
   const { status, isRestoringSession } = useAppSelector((state) => state.auth);
+  const isFavouritesHydrated = useAppSelector((state) => state.favourites.hydrated);
   const segments = useSegments();
   const router = useRouter();
 
-  const isAppReady = isThemeLoaded && !isRestoringSession;
+  const isAppReady = isThemeLoaded && !isRestoringSession && isFavouritesHydrated;
 
   useEffect(() => {
     dispatch(restoreSession());
+    dispatch(restoreFavourites());
   }, [dispatch]);
 
   useEffect(() => {
