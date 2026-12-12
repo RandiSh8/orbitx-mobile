@@ -1,5 +1,5 @@
 import { Feather } from '@expo/vector-icons';
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 
 import { Colors, Spacing } from '@/constants/theme';
@@ -17,7 +17,7 @@ export function OfflineBanner({
   offlineRefreshMessage = null,
 }: OfflineBannerProps) {
   const theme = useTheme();
-  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const [fadeAnim] = useState(() => new Animated.Value(0));
 
   const shouldShow = !isOnline || isReconnectingSync;
 

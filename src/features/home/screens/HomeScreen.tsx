@@ -14,7 +14,6 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { MaxContentWidth, Spacing } from '@/constants/theme';
-import { logoutUser } from '@/features/auth/store/authThunks';
 import { ArticleCard } from '@/features/home/components/ArticleCard';
 import {
   CategoryGrid,
@@ -29,7 +28,7 @@ import { useHomeFeed } from '@/features/home/hooks/useHomeFeed';
 import type { HomeCategoryId, SpaceArticle } from '@/features/home/types/articleTypes';
 import { OfflineBanner } from '@/features/offline/components/OfflineBanner';
 import { useTheme, useThemeContext } from '@/hooks/use-theme';
-import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { useAppSelector } from '@/store/hooks';
 
 const HOME_BANNER = require('@/assets/images/home-banner.jpg');
 
@@ -50,8 +49,7 @@ function ItemSeparator() {
 export function HomeScreen() {
   const theme = useTheme();
   const { isDark } = useThemeContext();
-  const dispatch = useAppDispatch();
-  const { user, loading: loggingOut } = useAppSelector((state) => state.auth);
+  const { user } = useAppSelector((state) => state.auth);
 
   const {
     articles,
@@ -72,11 +70,6 @@ export function HomeScreen() {
   const handleArticlePress = useCallback((articleId: string) => {
     router.push(`/details/${articleId}` as Href);
   }, []);
-
-  const handleLogout = useCallback(() => {
-    if (loggingOut) return;
-    dispatch(logoutUser());
-  }, [dispatch, loggingOut]);
 
   const handleSelectCategory = useCallback(
     (categoryId: CategoryTileId) => {
@@ -157,12 +150,7 @@ export function HomeScreen() {
           }
           ListHeaderComponent={
             <View style={styles.headerWrapper}>
-              <HomeHeader
-                firstName={user?.firstName || user?.username}
-                avatarUrl={user?.image}
-                onLogoutPress={handleLogout}
-                loggingOut={loggingOut}
-              />
+              <HomeHeader firstName={user?.firstName || user?.username} />
 
               <OfflineBanner
                 isOnline={isOnline}

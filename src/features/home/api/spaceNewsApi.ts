@@ -135,6 +135,16 @@ function mapNasaItemToSpaceArticle(item: NasaImageItemDto): SpaceArticle | null 
   };
 }
 
+export function sortArticlesByNewest(articles: SpaceArticle[]): SpaceArticle[] {
+  return [...articles].sort((a, b) => {
+    const timeA = Date.parse(a.publishedAt);
+    const timeB = Date.parse(b.publishedAt);
+    const safeA = Number.isNaN(timeA) ? 0 : timeA;
+    const safeB = Number.isNaN(timeB) ? 0 : timeB;
+    return safeB - safeA;
+  });
+}
+
 /**
  * Interleaves multiple category arrays in round-robin order while removing duplicates by `id`.
  */
@@ -202,6 +212,7 @@ export async function fetchNasaSpaceMedia(
     `${NASA_IMAGES_API_BASE_URL}/search` +
     `?q=${encodeURIComponent(query)}` +
     `&media_type=image` +
+    `&year_start=2024` +
     `&page_size=${encodeURIComponent(String(limit))}`;
   const data = await fetchJsonWithTimeout<NasaImageCollectionResponseDto>(url, signal, fetchImpl);
   const items = data.collection?.items;
@@ -249,30 +260,36 @@ export async function fetchHomeFeedByCategory(
       return [];
     }
 
-    return interleaveArticles([nasaItems, snapiItems]);
+    return sortArticlesByNewest(interleaveArticles([snapiItems, nasaItems]));
   }
 
   switch (category) {
     case 'planets':
-      return fetchNasaSpaceMedia({ query: 'planet', limit, signal }, fetchImpl);
+      return sortArticlesByNewest(
+        await fetchNasaSpaceMedia({ query: 'planet', limit, signal }, fetchImpl)
+      );
     case 'galaxies':
-      return fetchNasaSpaceMedia({ query: 'galaxy', limit, signal }, fetchImpl);
+      return sortArticlesByNewest(
+        await fetchNasaSpaceMedia({ query: 'galaxy', limit, signal }, fetchImpl)
+      );
     case 'discover':
-      return fetchNasaSpaceMedia({ query: 'nebula', limit, signal }, fetchImpl);
+      return sortArticlesByNewest(
+        await fetchNasaSpaceMedia({ query: 'nebula', limit, signal }, fetchImpl)
+      );
     case 'missions':
-      return fetchSpaceArticles({ limit, signal }, fetchImpl);
+      return sortArticlesByNewest(await fetchSpaceArticles({ limit, signal }, fetchImpl));
     case 'all':
     default: {
       const perBucket = 6;
       const results = await Promise.allSettled([
-        fetchNasaSpaceMedia({ query: 'planet', limit: perBucket, signal }, fetchImpl),
         fetchSpaceArticles({ limit: perBucket, signal }, fetchImpl),
+        fetchNasaSpaceMedia({ query: 'planet', limit: perBucket, signal }, fetchImpl),
         fetchNasaSpaceMedia({ query: 'galaxy', limit: perBucket, signal }, fetchImpl),
         fetchNasaSpaceMedia({ query: 'nebula', limit: perBucket, signal }, fetchImpl),
       ]);
 
       const groups = results.map((res) => (res.status === 'fulfilled' ? res.value : []));
-      const mixed = interleaveArticles(groups);
+      const mixed = sortArticlesByNewest(interleaveArticles(groups));
 
       if (mixed.length === 0) {
         const firstRejected = results.find(

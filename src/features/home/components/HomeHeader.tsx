@@ -1,52 +1,38 @@
-import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { OrbitXLogo } from '@/components/ui/OrbitXLogo';
 import { Colors, Spacing } from '@/constants/theme';
 import { useTheme, useThemeContext } from '@/hooks/use-theme';
 
+const ASTRONAUT_AVATAR = require('@/assets/images/astronaut-avatar.jpg');
+
 export interface HomeHeaderProps {
   firstName?: string;
-  avatarUrl?: string;
-  onLogoutPress: () => void;
-  loggingOut?: boolean;
 }
 
-export function HomeHeader({
-  firstName,
-  avatarUrl,
-  onLogoutPress,
-  loggingOut = false,
-}: HomeHeaderProps) {
+export function HomeHeader({ firstName }: HomeHeaderProps) {
   const theme = useTheme();
   const { isDark } = useThemeContext();
   const displayName = firstName?.trim() || 'Explorer';
 
-  // Keep greeting readable over the cosmic banner in Dark Mode and over pale lavender in Light Mode
   const headingColor = isDark ? Colors.dark.text : theme.text;
   const subtitleColor = isDark ? Colors.dark.textSecondary : theme.textSecondary;
 
   return (
     <View style={styles.container}>
       <View style={styles.navBar}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Log out"
-          disabled={loggingOut}
-          onPress={onLogoutPress}
-          style={({ pressed }) => [
-            styles.iconButton,
-            (pressed || loggingOut) && styles.pressed,
-          ]}>
-          <Feather name="log-out" size={21} color={headingColor} />
-        </Pressable>
+        <View style={styles.leftSpacer} />
 
         <OrbitXLogo size={26} adaptive={!isDark} />
 
-        <View style={styles.rightActions}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open profile"
+          onPress={() => router.navigate('/profile')}
+          style={({ pressed }) => [styles.avatarButton, pressed && styles.pressed]}>
           <View
-            accessibilityLabel={`${displayName} profile avatar`}
             style={[
               styles.avatarCircle,
               {
@@ -54,18 +40,14 @@ export function HomeHeader({
                 borderColor: theme.accent,
               },
             ]}>
-            {avatarUrl ? (
-              <Image
-                source={{ uri: avatarUrl }}
-                style={styles.avatarImage}
-                contentFit="cover"
-                accessibilityIgnoresInvertColors
-              />
-            ) : (
-              <Feather name="user" size={18} color={theme.accent} />
-            )}
+            <Image
+              source={ASTRONAUT_AVATAR}
+              style={styles.avatarImage}
+              contentFit="cover"
+              accessibilityIgnoresInvertColors
+            />
           </View>
-        </View>
+        </Pressable>
       </View>
 
       <View style={styles.greetingBlock}>
@@ -91,22 +73,19 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: Spacing.four + 6,
   },
-  iconButton: {
+  leftSpacer: {
+    width: 48,
+  },
+  avatarButton: {
     minWidth: 48,
     minHeight: 48,
-    marginLeft: -Spacing.two,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  rightActions: {
-    minWidth: 48,
     alignItems: 'flex-end',
     justifyContent: 'center',
   },
   avatarCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     borderWidth: 1.5,
     overflow: 'hidden',
     alignItems: 'center',

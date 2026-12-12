@@ -1,5 +1,5 @@
 import { Feather } from '@expo/vector-icons';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Colors, Spacing } from '@/constants/theme';
@@ -57,15 +57,17 @@ export function DateOfBirthPickerModal({
   const [selectedYear, setSelectedYear] = useState(initialDate.getFullYear());
   const [selectedMonth, setSelectedMonth] = useState(initialDate.getMonth());
   const [selectedDay, setSelectedDay] = useState(initialDate.getDate());
+  const [prevVisible, setPrevVisible] = useState(visible);
 
-  useEffect(() => {
+  if (visible !== prevVisible) {
+    setPrevVisible(visible);
     if (visible) {
       const target = value ?? new Date(currentYear - 20, 0, 1);
       setSelectedYear(target.getFullYear());
       setSelectedMonth(target.getMonth());
       setSelectedDay(target.getDate());
     }
-  }, [visible, value, currentYear]);
+  }
 
   const years = useMemo(() => {
     const list: number[] = [];

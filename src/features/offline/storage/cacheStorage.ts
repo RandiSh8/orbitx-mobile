@@ -151,6 +151,11 @@ export async function saveArticleCache(
   }
 }
 
+export async function getCachedArticleCount(): Promise<number> {
+  const map = await readArticleCacheMap();
+  return Object.keys(map).length;
+}
+
 export async function loadArticleCache(
   articleId: string,
   now: number = Date.now()
