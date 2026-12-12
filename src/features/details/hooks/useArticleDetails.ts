@@ -84,9 +84,12 @@ export function useArticleDetails(id: string): UseArticleDetailsResult {
   );
 
   useEffect(() => {
-    void loadDetails(id);
+    const timer = setTimeout(() => {
+      void loadDetails(id);
+    }, 0);
 
     return () => {
+      clearTimeout(timer);
       abortControllerRef.current?.abort();
     };
   }, [id, loadDetails]);

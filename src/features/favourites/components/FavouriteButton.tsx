@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useRef } from 'react';
+import { useState } from 'react';
 import { Animated, Pressable, StyleSheet } from 'react-native';
 
 import { Colors } from '@/constants/theme';
@@ -21,7 +21,7 @@ export function FavouriteButton({
 }: FavouriteButtonProps) {
   const theme = useTheme();
   const { isFavourite, toggleFavourite } = useFavourites();
-  const scale = useRef(new Animated.Value(1)).current;
+  const [scale] = useState(() => new Animated.Value(1));
 
   const isActive = article ? isFavourite(article.id) : false;
   const isDisabled = disabled || !article;

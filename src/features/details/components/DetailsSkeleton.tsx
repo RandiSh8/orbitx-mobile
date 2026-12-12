@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
@@ -6,7 +6,7 @@ import { useTheme } from '@/hooks/use-theme';
 
 export function DetailsSkeleton() {
   const theme = useTheme();
-  const opacity = useRef(new Animated.Value(0.45)).current;
+  const [opacity] = useState(() => new Animated.Value(0.45));
 
   useEffect(() => {
     const animation = Animated.loop(

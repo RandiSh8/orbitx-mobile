@@ -186,9 +186,12 @@ export function useHomeFeed(): UseHomeFeedResult {
   );
 
   useEffect(() => {
-    void loadArticles(activeCategory, debouncedQuery, 'initial');
+    const timer = setTimeout(() => {
+      void loadArticles(activeCategory, debouncedQuery, 'initial');
+    }, 0);
 
     return () => {
+      clearTimeout(timer);
       abortControllerRef.current?.abort();
     };
   }, [activeCategory, debouncedQuery, loadArticles]);
@@ -200,10 +203,12 @@ export function useHomeFeed(): UseHomeFeedResult {
       return;
     }
 
-    setOfflineRefreshMessage(null);
     if (wasOfflineRef.current) {
       wasOfflineRef.current = false;
-      void loadArticles(activeCategory, debouncedQuery, 'reconnect');
+      const timer = setTimeout(() => {
+        void loadArticles(activeCategory, debouncedQuery, 'reconnect');
+      }, 0);
+      return () => clearTimeout(timer);
     }
   }, [isOnline, activeCategory, debouncedQuery, loadArticles]);
 
@@ -234,7 +239,7 @@ export function useHomeFeed(): UseHomeFeedResult {
     error,
     isOnline,
     isReconnectingSync,
-    offlineRefreshMessage,
+    offlineRefreshMessage: isOnline ? null : offlineRefreshMessage,
     activeCategory,
     setActiveCategory,
     searchQuery,
